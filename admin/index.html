@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin — Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin-styles.css">
+</head>
+<body>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="loginScreen">
+    <div class="login-box">
+        <span class="login-logo">// panel de administración</span>
+        <h2 class="login-title">Bienvenido</h2>
+        <p class="login-sub">Accede con tu cuenta de Firebase para gestionar el portafolio.</p>
+        <div class="field">
+            <label>EMAIL</label>
+            <input type="email" id="loginEmail" placeholder="admin@email.com">
+        </div>
+        <div class="field">
+            <label>CONTRASEÑA</label>
+            <input type="password" id="loginPass" placeholder="••••••••">
+        </div>
+        <div class="login-err" id="loginErr"></div>
+        <button class="btn-acc" id="loginBtn">iniciar sesión →</button>
+    </div>
+</div>
+
+<!-- ══════════════ ADMIN ══════════════ -->
+<div id="adminScreen">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <span class="sidebar-logo">// admin</span>
+        <div class="sidebar-user">
+            conectado como<br>
+            <span id="userEmail">—</span>
+        </div>
+        <nav class="sidenav">
+            <button class="nav-item active" data-pane="projects">
+                <span class="nav-icon">◈</span> proyectos
+            </button>
+            <button class="nav-item" data-pane="skills">
+                <span class="nav-icon">⬡</span> skills
+            </button>
+            <button class="nav-item" data-pane="social">
+                <span class="nav-icon">◎</span> social
+            </button>
+            <button class="nav-item" data-pane="messages">
+                <span class="nav-icon">✉</span> mensajes
+            </button>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="logout-btn" id="logoutBtn">cerrar sesión</button>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+        <!-- PROYECTOS -->
+        <div class="pane active" id="pane-projects">
+            <div class="pane-header">
+                <p class="pane-label">// 01 — gestión</p>
+                <h2 class="pane-title">Proyectos</h2>
+                <div class="pane-divider"></div>
+            </div>
+            <div class="toolbar">
+                <span class="toolbar-left" id="projectsCount">— items</span>
+                <button class="btn-add" id="addProjectBtn">+ nuevo proyecto</button>
+            </div>
+            <div class="item-list" id="projectsList">
+                <div class="list-empty">Cargando...</div>
+            </div>
+        </div>
+
+        <!-- SKILLS -->
+        <div class="pane" id="pane-skills">
+            <div class="pane-header">
+                <p class="pane-label">// 02 — gestión</p>
+                <h2 class="pane-title">Skills</h2>
+                <div class="pane-divider"></div>
+            </div>
+            <div class="toolbar">
+                <span class="toolbar-left" id="skillsCount">— items</span>
+                <button class="btn-add" id="addSkillBtn">+ nueva skill</button>
+            </div>
+            <div class="item-list" id="skillsList">
+                <div class="list-empty">Cargando...</div>
+            </div>
+        </div>
+
+        <!-- SOCIAL -->
+        <div class="pane" id="pane-social">
+            <div class="pane-header">
+                <p class="pane-label">// 03 — gestión</p>
+                <h2 class="pane-title">Redes sociales</h2>
+                <div class="pane-divider"></div>
+            </div>
+            <div class="toolbar">
+                <span class="toolbar-left" id="socialCount">— items</span>
+                <button class="btn-add" id="addSocialBtn">+ nueva red</button>
+            </div>
+            <div class="item-list" id="socialList">
+                <div class="list-empty">Cargando...</div>
+            </div>
+        </div>
+
+        <!-- MENSAJES -->
+        <div class="pane" id="pane-messages">
+            <div class="pane-header">
+                <p class="pane-label">// 04 — bandeja</p>
+                <h2 class="pane-title">Mensajes</h2>
+                <div class="pane-divider"></div>
+            </div>
+            <div class="toolbar">
+                <span class="toolbar-left" id="msgsCount">— mensajes</span>
+                <button class="btn-add" id="refreshMsgsBtn">↺ refrescar</button>
+            </div>
+            <div id="msgsList">
+                <div class="list-empty">Cargando...</div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- ══════════════ MODAL ══════════════ -->
+<div id="modal">
+    <div class="modal-box">
+        <h3 class="modal-title" id="modalTitle">Nuevo item</h3>
+        <div class="modal-fields" id="modalFields"></div>
+        <div class="modal-msg" id="modalMsg"></div>
+        <div class="modal-actions">
+            <button class="btn-save" id="modalSaveBtn">guardar</button>
+            <button class="btn-cancel" id="modalCancelBtn">cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════ TOAST ══════════════ -->
+<div id="toast"></div>
+
+<!-- ══════════════ SCRIPT ══════════════ -->
+<script type="module">
+    import { db, auth } from "../firebase.js";
+    import {
+        collection, addDoc, getDocs, getDoc, setDoc, deleteDoc,
+        doc, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+    import {signInWithEmailAndPassword, signOut, onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
+
+    // ── AUTH ─────────────────────────────────────────────
+    onAuthStateChanged(auth, user => {
+        if (user) {
+            document.getElementById("loginScreen").style.display  = "none";
+            document.getElementById("adminScreen").style.display  = "block";
+            document.getElementById("userEmail").textContent = user.email;
+            loadAll();
+        } else {
+            document.getElementById("loginScreen").style.display  = "flex";
+            document.getElementById("adminScreen").style.display  = "none";
+        }
+    });
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+        const email = document.getElementById("loginEmail").value.trim();
+        const pass  = document.getElementById("loginPass").value;
+        const err   = document.getElementById("loginErr");
+        const btn   = document.getElementById("loginBtn");
+
+        err.classList.remove("show");
+        btn.disabled = true; btn.textContent = "entrando...";
+
+        try {
+            await signInWithEmailAndPassword(auth, email, pass);
+        } catch(e) {
+            err.textContent = e.code === "auth/invalid-credential"
+                ? "✗ Email o contraseña incorrectos."
+                : "✗ " + e.message;
+            err.classList.add("show");
+            btn.disabled = false; btn.textContent = "iniciar sesión →";
+        }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+
+    // ── NAVIGATION ───────────────────────────────────────
+    document.querySelectorAll(".nav-item[data-pane]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+            document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
+            btn.classList.add("active");
+            document.getElementById("pane-" + btn.dataset.pane).classList.add("active");
+        });
+    });
+
+    // ── TOAST ────────────────────────────────────────────
+    function toast(msg, isErr = false) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.className = "show" + (isErr ? " err" : "");
+        setTimeout(() => { t.className = ""; }, 3000);
+    }
+
+    // ── MODAL ────────────────────────────────────────────
+    let modalSaveHandler = null;
+
+    function openModal(title, fields, onSave) {
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalMsg").className = "modal-msg";
+
+        // Render fields
+        document.getElementById("modalFields").innerHTML = fields.map(f => `
+    <div class="modal-field">
+      <label>${f.label}</label>
+      ${f.type === "textarea"
+            ? `<textarea id="mf_${f.key}" placeholder="${f.placeholder||""}">${f.value||""}</textarea>`
+            : `<input type="${f.type||"text"}" id="mf_${f.key}" placeholder="${f.placeholder||""}" value="${f.value||""}">`
+        }
+      ${f.hint ? `<span class="modal-hint">${f.hint}</span>` : ""}
+    </div>
+  `).join("");
+
+        // Save handler
+        if (modalSaveHandler) document.getElementById("modalSaveBtn").removeEventListener("click", modalSaveHandler);
+        modalSaveHandler = onSave;
+        document.getElementById("modalSaveBtn").addEventListener("click", modalSaveHandler);
+
+        document.getElementById("modal").classList.add("open");
+    }
+
+    function closeModal() {
+        document.getElementById("modal").classList.remove("open");
+        document.getElementById("modalMsg").className = "modal-msg";
+    }
+
+    function modalMsg(type, text) {
+        const el = document.getElementById("modalMsg");
+        el.className = "modal-msg " + type;
+        el.textContent = text;
+    }
+
+    function getField(key) {
+        return document.getElementById("mf_" + key)?.value.trim() || "";
+    }
+
+    document.getElementById("modalCancelBtn").addEventListener("click", closeModal);
+    document.getElementById("modal").addEventListener("click", e => {
+        if (e.target === document.getElementById("modal")) closeModal();
+    });
+
+    // ── LOAD ALL ─────────────────────────────────────────
+    function loadAll() {
+        loadProjects();
+        loadSkills();
+        loadSocial();
+        loadMessages();
+    }
+
+    // ════════════════════════════════════════════════════
+    // PROYECTOS
+    // ════════════════════════════════════════════════════
+    async function loadProjects() {
+        const list = document.getElementById("projectsList");
+        const count = document.getElementById("projectsCount");
+        list.innerHTML = '<div class="list-empty">Cargando...</div>';
+        try {
+            const snap = await getDocs(query(collection(db, "projects"), orderBy("order")));
+            count.textContent = snap.size + " proyecto" + (snap.size !== 1 ? "s" : "");
+            if (snap.empty) { list.innerHTML = '<div class="list-empty">No hay proyectos aún.</div>'; return; }
+            list.innerHTML = snap.docs.map(d => {
+                const p = d.data();
+                return `<div class="item-row">
+        <div class="item-info">
+          <div class="item-title">${p.title}</div>
+          <div class="item-sub">${p.description||""}</div>
+          <div class="item-tags">
+            ${(p.stack||[]).map(t=>`<span class="tag">${t}</span>`).join("")}
+            <span class="tag accent">#${p.order}</span>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn-edit" onclick="window._editProject('${d.id}')">editar</button>
+          <button class="btn-del"  onclick="window._deleteProject('${d.id}')">eliminar</button>
+        </div>
+      </div>`;
+            }).join("");
+        } catch(e) { list.innerHTML = `<div class="list-empty">Error: ${e.message}</div>`; }
+    }
+
+    window._editProject = async (id) => {
+        const snap = await getDoc(doc(db, "projects", id));
+        if (!snap.exists()) return;
+        const p = snap.data();
+        openModal("Editar proyecto", [
+            { key:"title",       label:"TÍTULO",       placeholder:"Nombre del proyecto",  value:p.title },
+            { key:"description", label:"DESCRIPCIÓN",  placeholder:"Descripción breve",    value:p.description, type:"textarea" },
+            { key:"stack",       label:"STACK",        placeholder:"React, Node.js, ...",  value:(p.stack||[]).join(", "), hint:"Separadas por coma" },
+            { key:"link",        label:"LINK",         placeholder:"https://...",          value:p.link },
+            { key:"order",       label:"ORDEN",        placeholder:"1",                    value:p.order, type:"number" },
+        ], async () => {
+            const data = buildProject();
+            if (!data) return;
+            try {
+                await setDoc(doc(db, "projects", id), data);
+                modalMsg("ok", "✓ Proyecto actualizado.");
+                setTimeout(closeModal, 800);
+                loadProjects();
+                toast("✓ Proyecto guardado.");
+            } catch(e) { modalMsg("err", "✗ " + e.message); }
+        });
+    };
+
+    window._deleteProject = async (id) => {
+        if (!confirm("¿Eliminar este proyecto?")) return;
+        try {
+            await deleteDoc(doc(db, "projects", id));
+            loadProjects();
+            toast("✓ Proyecto eliminado.");
+        } catch(e) { toast("✗ " + e.message, true); }
+    };
+
+    document.getElementById("addProjectBtn").addEventListener("click", () => {
+        openModal("Nuevo proyecto", [
+            { key:"title",       label:"TÍTULO",      placeholder:"Nombre del proyecto" },
+            { key:"description", label:"DESCRIPCIÓN", placeholder:"Descripción breve", type:"textarea" },
+            { key:"stack",       label:"STACK",       placeholder:"React, Node.js, ...", hint:"Separadas por coma" },
+            { key:"link",        label:"LINK",        placeholder:"https://..." },
+            { key:"order",       label:"ORDEN",       placeholder:"1", type:"number" },
+        ], async () => {
+            const data = buildProject();
+            if (!data) return;
+            try {
+                await addDoc(collection(db, "projects"), data);
+                modalMsg("ok", "✓ Proyecto creado.");
+                setTimeout(closeModal, 800);
+                loadProjects();
+                toast("✓ Proyecto creado.");
+            } catch(e) { modalMsg("err", "✗ " + e.message); }
+        });
+    });
+
+    function buildProject() {
+        const title = getField("title");
+        if (!title) { modalMsg("err", "✗ El título es obligatorio."); return null; }
+        return {
+            title,
+            description: getField("description"),
+            stack: getField("stack").split(",").map(s=>s.trim()).filter(Boolean),
+            link:  getField("link"),
+            order: parseInt(getField("order")) || 1,
+        };
+    }
+
+    // ════════════════════════════════════════════════════
+    // SKILLS
+    // ════════════════════════════════════════════════════
+    async function loadSkills() {
+        const list  = document.getElementById("skillsList");
+        const count = document.getElementById("skillsCount");
+        list.innerHTML = '<div class="list-empty">Cargando...</div>';
+        try {
+            const snap = await getDocs(query(collection(db, "skills"), orderBy("order")));
+            count.textContent = snap.size + " skill" + (snap.size !== 1 ? "s" : "");
+            if (snap.empty) { list.innerHTML = '<div class="list-empty">No hay skills aún.</div>'; return; }
+            list.innerHTML = snap.docs.map(d => {
+                const s = d.data();
+                return `<div class="item-row">
+        <div class="item-info">
+          <div class="item-title">${s.icon||""} ${s.title}</div>
+          <div class="item-sub">${s.description||""}</div>
+          <div class="item-tags">
+            ${(s.tags||[]).map(t=>`<span class="tag">${t}</span>`).join("")}
+            <span class="tag accent">#${s.order}</span>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn-edit" onclick="window._editSkill('${d.id}')">editar</button>
+          <button class="btn-del"  onclick="window._deleteSkill('${d.id}')">eliminar</button>
+        </div>
+      </div>`;
+            }).join("");
+        } catch(e) { list.innerHTML = `<div class="list-empty">Error: ${e.message}</div>`; }
+    }
+
+    window._editSkill = async (id) => {
+        const snap = await getDoc(doc(db, "skills", id));
+        if (!snap.exists()) return;
+        const s = snap.data();
+        openModal("Editar skill", [
+            { key:"icon",        label:"ÍCONO",       placeholder:"⬡",                    value:s.icon },
+            { key:"title",       label:"TÍTULO",      placeholder:"Frontend",             value:s.title },
+            { key:"description", label:"DESCRIPCIÓN", placeholder:"Descripción breve",    value:s.description, type:"textarea" },
+            { key:"tags",        label:"TAGS",        placeholder:"HTML, CSS, JS",        value:(s.tags||[]).join(", "), hint:"Separadas por coma" },
+            { key:"order",       label:"ORDEN",       placeholder:"1",                    value:s.order, type:"number" },
+        ], async () => {
+            const data = buildSkill();
+            if (!data) return;
+            try {
+                await setDoc(doc(db, "skills", id), data);
+                modalMsg("ok", "✓ Skill actualizada.");
+                setTimeout(closeModal, 800);
+                loadSkills();
+                toast("✓ Skill guardada.");
+            } catch(e) { modalMsg("err", "✗ " + e.message); }
+        });
+    };
+
+    window._deleteSkill = async (id) => {
+        if (!confirm("¿Eliminar esta skill?")) return;
+        try {
+            await deleteDoc(doc(db, "skills", id));
+            loadSkills();
+            toast("✓ Skill eliminada.");
+        } catch(e) { toast("✗ " + e.message, true); }
+    };
+
+    document.getElementById("addSkillBtn").addEventListener("click", () => {
+        openModal("Nueva skill", [
+            { key:"icon",        label:"ÍCONO",       placeholder:"⬡" },
+            { key:"title",       label:"TÍTULO",      placeholder:"Frontend" },
+            { key:"description", label:"DESCRIPCIÓN", placeholder:"Descripción breve", type:"textarea" },
+            { key:"tags",        label:"TAGS",        placeholder:"HTML, CSS, JS", hint:"Separadas por coma" },
+            { key:"order",       label:"ORDEN",       placeholder:"1", type:"number" },
+        ], async () => {
+            const data = buildSkill();
+            if (!data) return;
+            try {
+                await addDoc(collection(db, "skills"), data);
+                modalMsg("ok", "✓ Skill creada.");
+                setTimeout(closeModal, 800);
+                loadSkills();
+                toast("✓ Skill creada.");
+            } catch(e) { modalMsg("err", "✗ " + e.message); }
+        });
+    });
+
+    function buildSkill() {
+        const title = getField("title");
+        if (!title) { modalMsg("err", "✗ El título es obligatorio."); return null; }
+        return {
+            icon:        getField("icon"),
+            title,
+            description: getField("description"),
+            tags:        getField("tags").split(",").map(s=>s.trim()).filter(Boolean),
+            order:       parseInt(getField("order")) || 1,
+        };
+    }
+
+    // ════════════════════════════════════════════════════
+    // SOCIAL
+    // ════════════════════════════════════════════════════
+    async function loadSocial() {
+        const list  = document.getElementById("socialList");
+        const count = document.getElementById("socialCount");
+        list.innerHTML = '<div class="list-empty">Cargando...</div>';
+        try {
+            const snap = await getDocs(query(collection(db, "social"), orderBy("order")));
+            count.textContent = snap.size + " red" + (snap.size !== 1 ? "es" : "");
+            if (snap.empty) { list.innerHTML = '<div class="list-empty">No hay redes sociales aún.</div>'; return; }
+            list.innerHTML = snap.docs.map(d => {
+                const s = d.data();
+                return `<div class="item-row">
+        <div class="item-info">
+          <div class="item-title">${s.title}</div>
+          <div class="item-sub">${s.description||""}</div>
+          <div class="item-tags">
+            <span class="tag">${s.url||""}</span>
+            <span class="tag accent">#${s.order}</span>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn-edit" onclick="window._editSocial('${d.id}')">editar</button>
+          <button class="btn-del"  onclick="window._deleteSocial('${d.id}')">eliminar</button>
+        </div>
+      </div>`;
+            }).join("");
+        } catch(e) { list.innerHTML = `<div class="list-empty">Error: ${e.message}</div>`; }
+    }
+
+    window._editSocial = async (id) => {
+        const snap = await getDoc(doc(db, "social", id));
+        if (!snap.exists()) return;
+        const s = snap.data();
+        openModal("Editar red social", [
+            { key:"title",       label:"NOMBRE",      placeholder:"GitHub",               value:s.title },
+            { key:"description", label:"DESCRIPCIÓN", placeholder:"github.com/usuario",   value:s.description },
+            { key:"url",         label:"URL",         placeholder:"https://github.com/...",value:s.url },
+            { key:"order",       label:"ORDEN",       placeholder:"1",                    value:s.order, type:"number" },
+        ], async () => {
+            const data = buildSocial();
+            if (!data) return;
+            try {
+                await setDoc(doc(db, "social", id), data);
+                modalMsg("ok", "✓ Red social actualizada.");
+                setTimeout(closeModal, 800);
+                loadSocial();
+                toast("✓ Red social guardada.");
+            } catch(e) { modalMsg("err", "✗ " + e.message); }
+        });
+    };
+
+    window._deleteSocial = async (id) => {
+        if (!confirm("¿Eliminar esta red social?")) return;
+        try {
+            await deleteDoc(doc(db, "social", id));
+            loadSocial();
+            toast("✓ Red social eliminada.");
+        } catch(e) { toast("✗ " + e.message, true); }
+    };
+
+    document.getElementById("addSocialBtn").addEventListener("click", () => {
+        openModal("Nueva red social", [
+            { key:"title",       label:"NOMBRE",      placeholder:"GitHub" },
+            { key:"description", label:"DESCRIPCIÓN", placeholder:"github.com/usuario" },
+            { key:"url",         label:"URL",         placeholder:"https://github.com/..." },
+            { key:"order",       label:"ORDEN",       placeholder:"1", type:"number" },
+        ], async () => {
+            const data = buildSocial();
+            if (!data) return;
+            try {
+                await addDoc(collection(db, "social"), data);
+                modalMsg("ok", "✓ Red social creada.");
+                setTimeout(closeModal, 800);
+                loadSocial();
+                toast("✓ Red social creada.");
+            } catch(e) { modalMsg("err", "✗ " + e.message); }
+        });
+    });
+
+    function buildSocial() {
+        const title = getField("title");
+        if (!title) { modalMsg("err", "✗ El nombre es obligatorio."); return null; }
+        return {
+            title,
+            description: getField("description"),
+            url:         getField("url"),
+            order:       parseInt(getField("order")) || 1,
+        };
+    }
+
+    // ════════════════════════════════════════════════════
+    // MENSAJES
+    // ════════════════════════════════════════════════════
+    async function loadMessages() {
+        const list  = document.getElementById("msgsList");
+        const count = document.getElementById("msgsCount");
+        list.innerHTML = '<div class="list-empty">Cargando...</div>';
+        try {
+            const snap = await getDocs(query(collection(db, "messages"), orderBy("timestamp", "desc")));
+            count.textContent = snap.size + " mensaje" + (snap.size !== 1 ? "s" : "");
+            if (snap.empty) { list.innerHTML = '<div class="list-empty">No hay mensajes aún.</div>'; return; }
+            list.innerHTML = snap.docs.map(d => {
+                const m = d.data();
+                const ts = m.timestamp?.toDate
+                    ? m.timestamp.toDate().toLocaleDateString("es-PE", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" })
+                    : "—";
+                return `<div class="msg-card">
+        <div class="msg-meta">
+          <span class="msg-name">${m.name||"—"}</span>
+          <span class="msg-email">${m.email||""}</span>
+          <span class="msg-time">${ts}</span>
+        </div>
+        ${m.subject ? `<div class="msg-subject">Asunto: ${m.subject}</div>` : ""}
+        <div class="msg-body">${m.message||""}</div>
+        <button class="msg-del" onclick="window._deleteMsg('${d.id}')">eliminar mensaje</button>
+      </div>`;
+            }).join("");
+        } catch(e) { list.innerHTML = `<div class="list-empty">Error: ${e.message}</div>`; }
+    }
+
+    window._deleteMsg = async (id) => {
+        if (!confirm("¿Eliminar este mensaje?")) return;
+        try {
+            await deleteDoc(doc(db, "messages", id));
+            loadMessages();
+            toast("✓ Mensaje eliminado.");
+        } catch(e) { toast("✗ " + e.message, true); }
+    };
+
+    document.getElementById("refreshMsgsBtn").addEventListener("click", loadMessages);
+</script>
+</body>
+</html>
