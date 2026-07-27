@@ -147,11 +147,9 @@
 <!-- ══════════════ SCRIPT ══════════════ -->
 <script type="module">
     import { db, auth } from "../firebase.js";
-    import {
-        collection, addDoc, getDocs, getDoc, setDoc, deleteDoc,
-        doc, query, orderBy, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
-    import {signInWithEmailAndPassword, signOut, onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
+    import { collection, addDoc, getDocs, getDoc, setDoc, deleteDoc,
+        doc, query, orderBy, serverTimestamp } from "firebase/firestore";
+    import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "firebase/auth";
 
     // ── AUTH ─────────────────────────────────────────────
     onAuthStateChanged(auth, user => {
