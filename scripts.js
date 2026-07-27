@@ -1,3 +1,4 @@
+import { animateHero, animateOnScroll } from "./src/animations.js";
 // ─── CURSOR PERSONALIZADO ───────────────────
 const cursor = document.getElementById("cursor");
 const ring   = document.getElementById("cursorRing");
@@ -28,15 +29,18 @@ window.addEventListener("scroll", () => {
 });
 
 // ─── REVEAL ON SCROLL ───────────────────────
-const reveals = document.querySelectorAll(".reveal");
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry, i) => {
-        if (entry.isIntersecting) {
-            entry.target.style.transitionDelay = (i % 4) * 0.08 + "s";
-            entry.target.classList.add("visible");
-            observer.unobserve(entry.target);
-        }
-    });
-}, { threshold: 0.12 });
+//const reveals = document.querySelectorAll(".reveal");
+//const observer = new IntersectionObserver((entries) => {
+//    entries.forEach((entry, i) => {
+//        if (entry.isIntersecting) {
+//            entry.target.style.transitionDelay = (i % 4) * 0.08 + "s";
+//            entry.target.classList.add("visible");
+//            observer.unobserve(entry.target);
+//        }
+//    });
+//}, { threshold: 0.12 });
+//
+//reveals.forEach(el => observer.observe(el));
 
-reveals.forEach(el => observer.observe(el));
+animateHero();
+animateOnScroll();

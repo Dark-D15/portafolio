@@ -17,6 +17,15 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
 
+.hero-tagline { opacity: 0; }
+
+
+.anim-line-1,
+.anim-line-2 {
+    display: block;
+    line-height: 0.95;
+}
+
 body {
     background: var(--bg);
     color: var(--text);
@@ -111,8 +120,6 @@ section { padding: 7rem 4rem; max-width: 1100px; margin: 0 auto; }
     line-height: 0.95;
     letter-spacing: -0.03em;
     margin-bottom: 1.5rem;
-    opacity: 0;
-    animation: fadeUp 0.7s ease 0.35s forwards;
     display: flex;
 
 }
@@ -131,13 +138,10 @@ section { padding: 7rem 4rem; max-width: 1100px; margin: 0 auto; }
     color: var(--text-muted);
     max-width: 520px;
     margin-bottom: 3rem;
-    opacity: 0;
-    animation: fadeUp 0.7s ease 0.5s forwards;
 }
 .hero-actions {
     display: flex; gap: 1rem; align-items: center;
-    opacity: 0;
-    animation: fadeUp 0.7s ease 0.65s forwards;
+
 }
 .btn-primary {
     font-family: var(--mono);
@@ -176,8 +180,7 @@ section { padding: 7rem 4rem; max-width: 1100px; margin: 0 auto; }
     color: var(--text-dim);
     letter-spacing: 0.12em;
     display: flex; align-items: center; gap: 0.75rem;
-    opacity: 0;
-    animation: fadeUp 0.7s ease 0.9s forwards;
+
 }
 .hero-scroll::before {
     content: '';
@@ -190,8 +193,6 @@ section { padding: 7rem 4rem; max-width: 1100px; margin: 0 auto; }
     position: absolute;
     right: -5rem; top: 50%; transform: translateY(-50%);
     width: 420px; height: 420px;
-    opacity: 0;
-    animation: fadeIn 1.2s ease 0.8s forwards;
 }
 
 /* Section header */
@@ -207,6 +208,11 @@ section { padding: 7rem 4rem; max-width: 1100px; margin: 0 auto; }
     width: 40px; height: 2px;
     background: var(--accent);
     margin-bottom: 3.5rem;
+}
+
+
+.section {
+    height: 100vh;
 }
 
 /* About */
@@ -521,22 +527,22 @@ footer {
 .footer-left span { color: var(--accent); }
 
 /* Animations */
-@keyframes fadeUp {
+/*@keyframes fadeUp {
     from { opacity: 0; transform: translateY(24px); }
     to   { opacity: 1; transform: translateY(0); }
 }
 @keyframes fadeIn {
     from { opacity: 0; }
     to   { opacity: 1; }
-}
+}*/
 
 /* Scroll animations */
-.reveal {
+/*.reveal {
     opacity: 0;
     transform: translateY(28px);
     transition: opacity 0.7s ease, transform 0.7s ease;
 }
-.reveal.visible { opacity: 1; transform: none; }
+.reveal.visible { opacity: 1; transform: none; }*/
 
 /* Firebase config note */
 
